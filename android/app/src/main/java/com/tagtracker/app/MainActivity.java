@@ -253,7 +253,6 @@ public class MainActivity extends Activity {
         menu.add(0, 2, 0, "Refresh");
         menu.add(0, 3, 0, "Setup & settings");
         menu.add(0, 6, 0, "Battery & activity");
-        menu.add(0, 5, 0, "Tag Tracker Pro");
         menu.add(0, 7, 0, "Check for updates");
         menu.add(0, 4, 0, "Help");
         return true;
