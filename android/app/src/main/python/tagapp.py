@@ -446,17 +446,10 @@ def set_phone_id(phone_id: str):
 
 
 def license_state(phone_id: str = "") -> dict:
+    # Modified build: key / device-ID check removed, all features enabled (GPL-3.0).
     from server import license as lic
-    if not phone_id:
-        phone_id = _load_status().get("phone_id", "")
-    licd = _load_license()
-    key = licd.get("license_key")
-    if not key:
-        return {"licensed": False, "tags": lic.FREE_TAGS, "free_hours": lic.FREE_HISTORY_HOURS,
-                "reason": "", "expiry": 0}
-    r = lic.verify(key, phone_id, licd.get("license_activated", 0))
-    r["free_hours"] = lic.FREE_HISTORY_HOURS
-    return r
+    return {"licensed": True, "tags": 9999, "expiry": 0, "dur": 0, "reason": "",
+            "free_hours": lic.FREE_HISTORY_HOURS}
 
 
 def set_license(key: str, phone_id: str) -> str:
