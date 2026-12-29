@@ -138,6 +138,7 @@ def locate_now(device_id: str, user: str = Depends(require_user)):
         raise HTTPException(400, "Google account not fully connected (needs sign-in + encryption unlock)")
     try:
         added = db.insert_locations(device_id, finder.locate(device_id))
+        db.mark_polled(device_id, None)  # clear the old red error after a success
     except Exception as e:
         raise HTTPException(502, f"Could not locate: {e}")
     return {"ok": True, "added": added}
