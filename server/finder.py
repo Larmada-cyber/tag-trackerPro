@@ -172,10 +172,24 @@ def _register_listener() -> tuple[str, bool]:
     return receiver.credentials["fcm"]["registration"]["token"], False
 
 
+def _build_locate_request(canonic_id: str, fcm_token: str, request_uuid: str) -> str:
+    """The library's locate request, but identifying ourselves as an Android device.
+
+    Since 1 December 2026 Google only returns crowdsourced reports (positions relayed by other
+    people's phones) to requesters of type ANDROID_DEVICE. With the library's SPOT_DEVICE you
+    get little more than your own phone's reports. The target (scope) is still the tag."""
+    from NovaApi.ExecuteAction.LocateTracker.location_request import create_location_request
+    from ProtoDecoders import DeviceUpdate_pb2
+
+    request = DeviceUpdate_pb2.ExecuteActionRequest()
+    request.ParseFromString(bytes.fromhex(create_location_request(canonic_id, fcm_token, request_uuid)))
+    request.requestMetadata.type = DeviceUpdate_pb2.DeviceType.ANDROID_DEVICE
+    return request.SerializeToString().hex()
+
+
 def locate(canonic_id: str, timeout: float = 90) -> list[dict]:
     """Asks Google for the tag's recent locations and returns decrypted points."""
     _ensure_imported()
-    from NovaApi.ExecuteAction.LocateTracker.location_request import create_location_request
     from NovaApi.nova_request import nova_request
     from NovaApi.scopes import NOVA_ACTION_API_SCOPE
     from NovaApi.util import generate_random_uuid
@@ -203,7 +217,7 @@ def locate(canonic_id: str, timeout: float = 90) -> list[dict]:
         t_req = _clock()
         for attempt in range(3):
             try:
-                nova_request(NOVA_ACTION_API_SCOPE, create_location_request(canonic_id, fcm_token, request_uuid))
+                nova_request(NOVA_ACTION_API_SCOPE, _build_locate_request(canonic_id, fcm_token, request_uuid))
                 last_err = None
                 break
             except Exception as e:
