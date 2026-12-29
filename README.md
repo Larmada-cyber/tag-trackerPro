@@ -1,4 +1,4 @@
-# Tag Tracker
+# Tag Tracker Pro
 
 **🌐 Website:** https://shekh-muhsen.github.io/tag-tracker-web/ &nbsp;·&nbsp;
 **⬇ Download APK:** [OneDrive folder](https://1drv.ms/f/c/d253a14c69792d4f/IgD2Wvb7ZuMkRYcGL9R43zagAfLFCZ9MhQ_tpxYC5Lf0UwM?e=tLMbGT) (updated time to time) or [GitHub Releases](../../releases) &nbsp;·&nbsp;
