@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     branches: [main]
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "server/**", "web/**", "vendor-patches/**", ".github/workflows/android.yml"]
     tags: ["v*"]
   workflow_dispatch:
 
