@@ -329,6 +329,32 @@ def locate_now(device_id: str) -> int:
     return added
 
 
+THIEF_MAX_WAIT = 15 * 60
+
+
+def thief_step(device_id: str, interval: int, failures: int) -> str:
+    """One Thief mode check. When Google refuses a request we wait twice as long each time
+    (up to 15 minutes) instead of insisting, then go back to the chosen pace."""
+    from server import db, finder
+    wait, started = interval, time.time()
+    try:
+        added = db.insert_locations(device_id, finder.locate(device_id))
+        db.mark_polled(device_id, None)
+        failures = 0
+        status = f"{added} new position(s)" if added else "no new position"
+    except TimeoutError:
+        status = "no reply from Google, will retry"
+    except BaseException as e:  # SystemExit from the library must not kill the app
+        traceback.print_exc()
+        failures += 1
+        wait = min(THIEF_MAX_WAIT, interval * 2 ** min(failures, 6))
+        status = f"Google or network error, next try in {round(wait / 60)} min"
+        db.mark_polled(device_id, str(e))
+    if not failures:  # the time spent waiting for the reply counts towards the interval
+        wait = max(15, int(interval - (time.time() - started)))
+    return json.dumps({"wait": int(wait), "failures": failures, "status": status})
+
+
 def play_sound(device_id: str):
     from server import finder
     if not finder.auth_state()["signed_in"]:

@@ -25,10 +25,6 @@ import java.io.FileOutputStream;
  * an HTTP server. No login, no remote server.
  */
 public class MainActivity extends Activity {
-    /** Set on the intent fired by the "update available" notification, so opening from it jumps
-     *  straight to the install dialog. */
-    public static final String EXTRA_CHECK_UPDATE = "check_update";
-
     private WebView web;
     private WebViewAssetLoader loader;
 
@@ -93,12 +89,7 @@ public class MainActivity extends Activity {
             try { TagApp.py(this).callAttr("set_phone_id", TagApp.deviceId(this)); } catch (Exception ignored) {}
         }).start();
         maybeRestoreFromDrive();
-        if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_CHECK_UPDATE, false)) {
-            // Opened from the "update available" notification: show the install dialog right away.
-            UpdateChecker.check(this, true);
-        } else {
-            maybeCheckForUpdate();
-        }
+        ThiefService.resumeIfNeeded(this);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl("https://appassets.androidplatform.net/assets/web/index.html");
     }
@@ -184,6 +175,17 @@ public class MainActivity extends Activity {
             TagApp.py(MainActivity.this).callAttr("rename", deviceId, name);
         }
 
+        /** Id of the tag followed by Thief mode, or "" when it is off. */
+        @JavascriptInterface
+        public String thiefTag() {
+            return ThiefService.tag(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void thiefMode(String deviceId, String name) {
+            runOnUiThread(() -> thiefDialog(deviceId, name));
+        }
+
         @JavascriptInterface
         public void openSettings() {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, SettingsActivity.class)));
@@ -216,6 +218,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void thiefDialog(String deviceId, String name) {
+        android.app.AlertDialog.Builder d = new android.app.AlertDialog.Builder(this);
+        if (deviceId.equals(ThiefService.tag(this))) {
+            d.setTitle("Stop Thief mode?")
+                    .setMessage("The positions already collected are kept.")
+                    .setPositiveButton("Stop", (x, w) -> {
+                        ThiefService.stop(this);
+                        refreshPage();
+                    });
+        } else {
+            d.setTitle("Thief mode: " + name)
+                    .setItems(new String[]{"Ask every 1 minute", "Ask every 2 minutes (safer)"}, (x, which) -> {
+                        ThiefService.start(this, deviceId, name, which == 0 ? 60 : 120);
+                        toastUi("Thief mode on. Keep this phone charged and online.");
+                        refreshPage();
+                    });
+        }
+        d.setNegativeButton("Cancel", null).show();
+    }
+
+    private void refreshPage() {
+        web.postDelayed(() -> web.evaluateJavascript("window.__ttRefresh && window.__ttRefresh();", null), 500);
+    }
+
     private void toastUi(String m) {
         runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
     }
@@ -240,20 +266,12 @@ public class MainActivity extends Activity {
         return e.getMessage() != null ? e.getMessage() : e.toString();
     }
 
-    /** Quiet once-a-day update check when the app is opened, in case the background worker has
-     *  been throttled. UpdateChecker.checkDaily() self-gates to 24h (shared with the worker, so at
-     *  most one check per day) and notifies / auto-installs as the user chose. */
-    private void maybeCheckForUpdate() {
-        new Thread(() -> UpdateChecker.checkDaily(this)).start();
-    }
-
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu) {
         menu.add(0, 1, 0, "Check for locations now");
         menu.add(0, 2, 0, "Refresh");
         menu.add(0, 3, 0, "Setup & settings");
         menu.add(0, 6, 0, "Battery & activity");
-        menu.add(0, 7, 0, "Check for updates");
         menu.add(0, 4, 0, "Help");
         return true;
     }
@@ -280,22 +298,8 @@ public class MainActivity extends Activity {
             case 6:
                 startActivity(new Intent(this, BatteryActivity.class));
                 return true;
-            case 7:
-                Toast.makeText(this, "Checking for updates…", Toast.LENGTH_SHORT).show();
-                UpdateChecker.check(this, true);
-                return true;
         }
         return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        // Notification tapped while the app was already open: show the install dialog.
-        if (intent != null && intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) {
-            setIntent(intent);
-            UpdateChecker.check(this, true);
-        }
     }
 
     @Override

@@ -12,9 +12,7 @@ import android.os.Build;
 final class Notify {
     private static final String CHANNEL = "sync";
     private static final String CHANNEL_ALERT = "theft";
-    private static final String CHANNEL_UPDATE = "updates";
     private static final int ID = 1;
-    private static final int ID_UPDATE = 2;
 
     private Notify() {}
 
@@ -33,38 +31,8 @@ final class Notify {
                 ch.setDescription("Alerts you when a guarded tag moves");
                 nm.createNotificationChannel(ch);
             }
-            if (nm.getNotificationChannel(CHANNEL_UPDATE) == null) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL_UPDATE, "App updates",
-                        NotificationManager.IMPORTANCE_DEFAULT); // noticeable once, but not alarming
-                ch.setDescription("Tells you when a new version of the app is available");
-                nm.createNotificationChannel(ch);
-            }
         }
         return nm;
-    }
-
-    /** Once-a-day "a new version is available" notice. Tapping it opens the app and shows the full
-     *  install dialog (with the release notes). */
-    static void updateAvailable(Context ctx, String tag) {
-        NotificationManager nm = mgr(ctx);
-        if (nm == null) return;
-        Intent open = new Intent(ctx, MainActivity.class)
-                .putExtra(MainActivity.EXTRA_CHECK_UPDATE, true)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent tap = PendingIntent.getActivity(ctx, 2, open, PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                ? new Notification.Builder(ctx, CHANNEL_UPDATE)
-                : new Notification.Builder(ctx);
-        Notification n = b.setContentTitle("Update available (" + tag + ")")
-                .setContentText("Tap to update Tag Tracker. Your login and history stay.")
-                .setSmallIcon(R.drawable.ic_launcher)
-                .setContentIntent(tap)
-                .setAutoCancel(true)
-                .build();
-        try {
-            nm.notify(ID_UPDATE, n);
-        } catch (SecurityException ignored) {
-        }
     }
 
     /** Loud alert when a guarded tag moves. Actions: open the map, open Maps, or ring the tag. */
@@ -95,6 +63,27 @@ final class Notify {
             nm.notify(1000 + rc % 1000, n);
         } catch (SecurityException ignored) {
         }
+    }
+
+    /** The permanent notification of Thief mode, with a Stop button. */
+    static Notification thief(Context ctx, String name, String text) {
+        mgr(ctx); // creates the channels
+        PendingIntent open = PendingIntent.getActivity(ctx, 0, new Intent(ctx, MainActivity.class),
+                PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop = PendingIntent.getService(ctx, 3,
+                new Intent(ctx, ThiefService.class).setAction(ThiefService.ACTION_STOP),
+                PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                ? new Notification.Builder(ctx, CHANNEL)
+                : new Notification.Builder(ctx);
+        return b.setContentTitle("🚨 Thief mode: " + name)
+                .setContentText(text)
+                .setSmallIcon(R.drawable.ic_launcher)
+                .setContentIntent(open)
+                .setOnlyAlertOnce(true)
+                .setOngoing(true)
+                .addAction(new Notification.Action.Builder(R.drawable.ic_launcher, "Stop", stop).build())
+                .build();
     }
 
     static void syncStatus(Context ctx, String text, boolean ongoing) {

@@ -249,6 +249,8 @@ def _locate_once(canonic_id: str, timeout: float) -> list[dict]:
                 last_err = None
                 break
             except Exception as e:
+                if "rejected the request (HTTP" in str(e):
+                    raise  # Google said no: asking again at once only makes a block more likely
                 last_err = e
                 _t.sleep(2 * (attempt + 1))
         t_req = _clock() - t_req

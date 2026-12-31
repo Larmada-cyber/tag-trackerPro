@@ -59,9 +59,6 @@ public class PollWorker extends Worker {
                 ? prefix + " · " + added + " new location(s)" + (drive ? " · synced" : "") + " · " + when
                 : prefix + " · last check " + when, ongoing);
 
-        // Once a day, also check for a new app version (self-gated to 24h) so the user is told
-        // about updates even when they don't open the app. Never fails the poll.
-        try { UpdateChecker.checkDaily(ctx); } catch (Throwable ignored) {}
         return Result.success();
     }
 
@@ -87,6 +84,7 @@ public class PollWorker extends Worker {
 
     /** Fully stop background tracking (manual exit). Reopening the app resumes it. */
     static void stop(Context ctx) {
+        ThiefService.stop(ctx);
         WorkManager.getInstance(ctx).cancelUniqueWork(PERIODIC);
         WorkManager.getInstance(ctx).cancelUniqueWork(ONCE);
         android.app.NotificationManager nm =

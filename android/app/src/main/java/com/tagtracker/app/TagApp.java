@@ -23,7 +23,10 @@ public class TagApp extends Application {
     static final String KEY_ONBOARDED = "onboarded";
     static final String KEY_BG_NOTIFY = "bg_notify";  // show a persistent running notification
     static final String KEY_PAUSED = "paused";        // user manually stopped background tracking
-    static final String KEY_AUTO_UPDATE = "auto_update"; // opt-in: install new versions silently
+    static final String KEY_THIEF_ID = "thief_id";        // tag followed by Thief mode
+    static final String KEY_THIEF_NAME = "thief_name";
+    static final String KEY_THIEF_SECONDS = "thief_seconds";
+    static final String KEY_THIEF_SINCE = "thief_since_ms";
     // App lock (local to THIS phone only — never synced to Drive or Google).
     static final String KEY_APP_PW = "app_pw";        // salt:hash
     static final String KEY_APP_HINT = "app_hint";    // recovery hint text

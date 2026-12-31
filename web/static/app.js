@@ -124,6 +124,7 @@
       : p.last_run ? `Last checked ${ago(p.last_run)} · every ${p.interval_minutes} min` : 'Starting…';
     renderSync(res.backup);
     renderPark(res.guard);
+    renderThief();
     renderLicense(res.license);
   }
 
@@ -155,6 +156,23 @@
     el.classList.toggle('riding', !parked);
     el.textContent = parked ? '🔒 Parked & guarded — tap when you ride' : '🅿️ Park & guard';
   }
+  // Thief mode exists only in the Android app (it needs a background service).
+  function renderThief() {
+    const el = $('thief');
+    if (!el || !NATIVE || !NATIVE.thiefTag) return;
+    el.hidden = false;
+    const on = NATIVE.thiefTag();
+    const d = devices.find((x) => x.id === on);
+    el.classList.toggle('armed', !!on && on === deviceId);
+    el.textContent = !on ? '🚨 Thief mode'
+      : on === deviceId ? '🚨 Thief mode ON — tap to stop'
+      : `🚨 Following ${d ? d.name : 'another tag'} — tap to follow this one`;
+  }
+  $('thief').addEventListener('click', () => {
+    const d = devices.find((x) => x.id === deviceId);
+    if (d) NATIVE.thiefMode(d.id, d.name);
+  });
+
   function renderSync(b) {
     const el = $('sync');
     if (!el) return;
@@ -300,7 +318,7 @@
     const d = devices.find((x) => x.id === e.target.value);
     if (d && d.locked) { openLicense(); e.target.value = deviceId; return; }
     deviceId = e.target.value; store.set('device', deviceId); fitted = false;
-    renderLatest(); loadHistory().catch(alert);
+    renderLatest(); renderThief(); loadHistory().catch(alert);
   });
   $('showPoints').addEventListener('change', () => loadHistory().catch(alert));
   $('toggle').addEventListener('click', () => $('panel').classList.toggle('collapsed'));
